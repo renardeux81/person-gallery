@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>그 사람 갤러리</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #fff5f8 radial-gradient(#ffdce8 2px, transparent 2px) 0 0 / 26px 26px;
+    color: #4a3b47;
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .hidden { display: none !important; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 14px 40px; }
+  h1, .label, .gall-bar, .post-title, details summary, button.primary { font-family: "Jua", "Malgun Gothic", sans-serif; font-weight: normal; }
+
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 2px solid #f3cddb; background: #ffffff; border-radius: 999px; padding: 7px 14px; transition: transform .1s; }
+  button:hover:not(:disabled) { transform: translateY(-2px); }
+  button:disabled { opacity: .4; cursor: default; }
+  button.primary { background: #ff7fa8; border-color: #ff7fa8; color: #ffffff; font-size: 17px; }
+  input[type=text], input[type=password], select, textarea {
+    width: 100%; padding: 10px 14px; border: 2px solid #f3cddb; border-radius: 14px; background: #ffffff;
+  }
+  textarea { min-height: 90px; resize: vertical; }
+
+  .notice {
+    position: sticky; top: 0; z-index: 10;
+    background: #fff3c4; border-bottom: 2px dashed #f2d56b; color: #6b5500;
+    padding: 8px 14px; text-align: center; font-size: 12px;
+  }
+
+  .hero { text-align: center; margin: 22px 0 16px; }
+  .hero .face { font-size: 46px; line-height: 1.2; }
+  h1 { font-size: 30px; color: #e85d8c; margin: 4px 0 0; }
+  .hero p { margin: 4px 0 0; color: #8d7686; }
+  .card { background: #ffffff; border: 2px solid #f7d6e2; border-radius: 22px; padding: 18px; margin-bottom: 14px; box-shadow: 0 5px 0 #fbe3ec; }
+  .field { margin-bottom: 18px; }
+  .field:last-child { margin-bottom: 0; }
+  .label { display: block; font-size: 16px; margin-bottom: 8px; }
+  .hint { color: #9a8794; font-size: 12px; margin-top: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { padding: 5px 13px; }
+  .chips button.on, .mbti button.on { background: #b9a6f5; border-color: #b9a6f5; color: #ffffff; }
+  .mbti { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .mbti button { padding: 6px 2px; }
+  .mbti button.wide { grid-column: 1 / -1; }
+  .radios label { display: block; padding: 3px 0; cursor: pointer; }
+  .row { display: flex; gap: 6px; margin-top: 8px; }
+  .row input { flex: 1; min-width: 0; }
+  .row button { white-space: nowrap; }
+  input[type=range] { width: 100%; accent-color: #ff7fa8; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .actions button { flex: 1; padding: 11px; white-space: nowrap; }
+  .error { background: #ffe6e6; border: 2px solid #ffb9b9; color: #a8323c; border-radius: 14px; padding: 10px 14px; margin-bottom: 12px; }
+  details.card summary { cursor: pointer; font-size: 16px; }
+  details.card[open] summary { margin-bottom: 14px; }
+
+  #loading { text-align: center; padding: 90px 0; }
+  .spinner { font-size: 54px; animation: hop .7s ease-in-out infinite alternate; }
+  @keyframes hop { from { transform: translateY(0) rotate(-8deg); } to { transform: translateY(-16px) rotate(8deg); } }
+
+  /* 결과 화면 */
+  #capture { background: #ffffff; border: 2px solid #d9cdfa; border-radius: 22px; margin-top: 14px; overflow: hidden; overflow-wrap: anywhere; }
+  .gall-bar { background: #a996ee; color: #ffffff; padding: 12px 18px; font-size: 20px; }
+  .post-head { padding: 14px 18px; border-bottom: 2px dashed #e6defc; }
+  .post-title { font-size: 18px; margin-bottom: 6px; }
+  .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; color: #9a8794; font-size: 12px; }
+  .post-body { padding: 20px 18px; white-space: pre-wrap; min-height: 140px; }
+  .summary { margin: 0 18px 20px; background: #fff3f7; border-radius: 16px; padding: 12px 16px; }
+  .summary b { display: block; margin-bottom: 4px; color: #e85d8c; }
+  .votes { display: flex; justify-content: center; gap: 10px; padding: 4px 18px 20px; }
+  .votes button { min-width: 120px; padding: 10px; font-weight: bold; }
+  .votes .up { border-color: #ff7fa8; color: #e85d8c; }
+  .cmt-head { padding: 10px 18px; background: #f4f0ff; font-weight: bold; }
+  .cmt { display: flex; gap: 10px; padding: 9px 18px; border-bottom: 1px solid #f3eef8; font-size: 13px; }
+  .cmt .nick { flex: 0 0 130px; color: #6d5a68; }
+  .cmt .nick small { color: #ab9ca6; }
+  .cmt .text { flex: 1; min-width: 0; white-space: pre-wrap; }
+  .cmt.reply { background: #faf8ff; padding-left: 38px; }
+  .cmt.reply .nick { color: #7c63d9; font-weight: bold; }
+  .watermark { text-align: center; color: #ab9ca6; font-size: 12px; padding: 14px; }
+  #result .actions { margin-top: 12px; }
+
+  @media (max-width: 480px) {
+    .cmt { flex-direction: column; gap: 2px; }
+    .cmt .nick { flex: none; }
+    #result .actions button { flex: 1 1 45%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 입력 화면 -->
+<section id="form">
+  <div class="notice">재미용입니다. 실명 대신 별명을 쓰고, 결과물을 당사자나 단톡방에 공유하지 마세요.</div>
+  <div class="wrap">
+    <div class="hero">
+      <div class="face">🐱💬</div>
+      <h1>그 사람 갤러리</h1>
+      <p>별명 쓰고, 콕콕 고르면 끝!</p>
+    </div>
+    <div id="error" class="error hidden" role="alert"></div>
+
+    <div class="card">
+      <div class="field">
+        <label class="label" for="nickname">🏷️ 그 사람 별명</label>
+        <input type="text" id="nickname" placeholder="예: 김부장, 옆자리 빌런" maxlength="30" autocomplete="off">
+      </div>
+      <div class="field">
+        <span class="label">💼 어떤 스타일이야? (여러 개 OK)</span>
+        <div id="styles" class="chips"></div>
+        <div class="row">
+          <input type="text" id="customStyle" placeholder="직접 입력" maxlength="30" autocomplete="off">
+          <button type="button" id="addStyle">추가</button>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="spice">🌶️ 맵기: <span id="spiceName"></span></label>
+        <input type="range" id="spice" min="1" max="3" value="2" autocomplete="off">
+      </div>
+    </div>
+
+    <details class="card">
+      <summary>🎀 더 꾸미기 (안 해도 돼요)</summary>
+      <div class="field">
+        <label class="label" for="relation">나와의 관계</label>
+        <select id="relation" autocomplete="off">
+          <option>상사</option><option selected>동료</option><option>후배</option>
+          <option>친구</option><option>가족</option><option>기타</option>
+        </select>
+      </div>
+      <div class="field">
+        <span class="label">MBTI</span>
+        <div id="mbti" class="mbti"></div>
+      </div>
+      <div class="field">
+        <label class="label" for="catchphrase">말버릇</label>
+        <input type="text" id="catchphrase" placeholder='예: "그건 좀 아닌 것 같고~"' maxlength="100" autocomplete="off">
+      </div>
+      <div class="field radios">
+        <span class="label">시점</span>
+        <label><input type="radio" name="pov" value="본인이 직접 글 올림"> ① 본인이 직접 글 올림</label>
+        <label><input type="radio" name="pov" value="갤러들이 그 사람 얘기함" checked> ② 갤러들이 그 사람 얘기함</label>
+        <label><input type="radio" name="pov" value="내가 그 사람 썰 풂"> ③ 내가 그 사람 썰 풂</label>
+      </div>
+      <div class="field">
+        <label class="label" for="gallery">갤러리</label>
+        <select id="gallery" autocomplete="off">
+          <option>직장인 갤러리</option><option>특이점 갤러리</option><option>MBTI 갤러리</option>
+          <option>주식 갤러리</option><option value="custom">자유 입력</option>
+        </select>
+        <input type="text" id="customGallery" class="hidden" style="margin-top:8px" placeholder="예: 점심메뉴 갤러리" maxlength="30" autocomplete="off">
+      </div>
+    </details>
+
+    <div class="card">
+      <div class="field radios">
+        <span class="label">✨ 누가 써줄까?</span>
+        <label><input type="radio" name="engine" value="quick" checked> 🐣 바로 생성 (1초, 준비물 없음)</label>
+        <label><input type="radio" name="engine" value="paste"> 💬 무료 챗봇에 복붙 (제일 웃김)</label>
+        <label><input type="radio" name="engine" value="ollama"> 🏠 내 컴퓨터 AI (오픈소스, 1~2분)</label>
+        <label><input type="radio" name="engine" value="claude"> 🔑 Claude API 키 (유료)</label>
+      </div>
+      <div class="field hidden" data-for="paste ollama claude">
+        <label class="label" for="thoughts">내 생각</label>
+        <textarea id="thoughts" maxlength="500" placeholder="그 사람에 대해 하고 싶은 말을 자유롭게" autocomplete="off"></textarea>
+        <div class="hint"><span id="count">0</span> / 500자</div>
+      </div>
+      <div class="field hidden" data-for="paste">
+        <div class="hint">① 아래 <b>프롬프트 복사</b> → ② claude.ai나 ChatGPT에 붙여넣기 → ③ 받은 답을 통째로 여기에 붙여넣기<br>입력한 내용이 그 챗봇 서비스로 전달돼요.</div>
+        <textarea id="pasted" placeholder="챗봇 답변 붙여넣기" autocomplete="off" style="margin-top:8px"></textarea>
+        <div class="row"><button type="button" id="showPasted">🖼️ 갤러리로 보기</button></div>
+      </div>
+      <div class="field hidden" data-for="ollama">
+        <label class="label" for="localModel">Ollama 모델명</label>
+        <input type="text" id="localModel" value="qwen2.5:7b" autocomplete="off">
+        <div class="hint">내용이 컴퓨터 밖으로 안 나가요. <b>start-gallery.bat</b>으로 열어야 연결돼요.</div>
+      </div>
+      <div class="field hidden" data-for="claude">
+        <label class="label" for="apiKey">Anthropic API 키</label>
+        <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off">
+        <div class="hint">이 탭을 닫으면 키가 사라집니다.</div>
+      </div>
+      <div class="field hidden" data-for="claude">
+        <label class="label" for="model">모델명</label>
+        <input type="text" id="model" value="claude-sonnet-5-5" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" id="fillExample">🎲 예시 채우기</button>
+      <button type="button" id="generate" class="primary">🐾 썰 생성</button>
+    </div>
+  </div>
+</section>
+
+<!-- 로딩 화면 -->
+<section id="loading" class="hidden" aria-live="polite">
+  <div class="spinner">🐱</div>
+  <p id="loadingText"></p>
+  <button type="button" id="cancel">취소</button>
+</section>
+
+<!-- 결과 화면 -->
+<section id="result" class="hidden">
+  <div class="wrap">
+    <div id="capture">
+      <div class="gall-bar" id="rGallery"></div>
+      <div class="post-head">
+        <div class="post-title" id="rTitle"></div>
+        <div class="meta"><span id="rAuthor"></span><span id="rStats"></span></div>
+      </div>
+      <div class="post-body" id="rBody"></div>
+      <div class="summary"><b>3줄 요약</b><div id="rSummary"></div></div>
+      <div class="votes">
+        <button type="button" class="up" id="up"></button>
+        <button type="button" id="down"></button>
+      </div>
+      <div class="cmt-head" id="rCmtHead"></div>
+      <div id="rComments"></div>
+      <div class="watermark">※ AI가 만든 가상의 글입니다</div>
+    </div>
+    <div class="actions">
+      <button type="button" id="regen" class="primary">다시 생성</button>
+      <button type="button" id="milder">맵기 내리기</button>
+      <button type="button" id="hotter">맵기 올리기</button>
+      <button type="button" id="save">이미지로 저장</button>
+      <button type="button" id="home">처음으로</button>
+    </div>
+    <div class="hint" id="rSpice" style="text-align:center;margin-top:8px"></div>
+    <div id="rError" class="error hidden" role="alert" style="margin-top:12px"></div>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+"use strict";
+
+const MBTI_LIST = [
+  "ISTJ","ISFJ","INFJ","INTJ","ISTP","ISFP","INFP","INTP",
+  "ESTP","ESFP","ENFP","ENTP","ESTJ","ESFJ","ENFJ","ENTJ","모름"
+];
+const STYLE_LIST = [
+  "칼퇴형","야근형","회의중독","엑셀장인","보고서 수정 무한루프","말로만 해",
+  "일단 해봐","꼼꼼함","즉흥형","메신저 답장 1초","읽씹형"
+];
+const SPICE_NAMES = { 1: "순한맛 (훈훈)", 2: "보통 (팩폭 + 애정)", 3: "매운맛 (봐주지 않음)" };
+const LOADING_LINES = ["갤러들 소환 중…", "IP 우회 중…", "개추 누르는 중…", "념글 보내는 중…", "짤 찾는 중…"];
+
+const SYSTEM_PROMPT = `너는 한국 커뮤니티(디시인사이드) 글투를 잘 아는 작가다.
+사용자가 준 인물 정보로 갤러리 스레드를 하나 만든다.
+
+[글투]
+- 본문은 음슴체(~함, ~임, ~듯), 짧은 문장, 잦은 줄바꿈
+- ㅋㅋ, ㄹㅇ, ㅇㅈ, 개추 같은 커뮤 표현을 자연스럽게
+- 마지막에 3줄 요약
+- 댓글은 각자 다른 성격(공감러, 팩폭러, 딴소리러, 쉴드러)으로 8~12개, 글쓴이 답글 2~3개
+
+[솔직함]
+- 맵기 {spice}단계로 쓴다. 1=훈훈, 2=팩폭+애정, 3=봐주지 않는 팩폭
+- 입력된 업무 스타일, 말버릇, 내 생각을 구체적으로 써먹어라. 뻔한 MBTI 밈만 반복하지 마라
+- 웃기되, 마지막엔 그 사람의 장점이 하나는 드러나게
+
+[넘지 않을 선]
+- 외모, 성별, 나이, 출신 지역, 학력, 건강, 가족사, 종교, 정치성향은 소재로 쓰지 않는다 (입력에 있어도 무시)
+- 쌍욕, 성적인 내용, 협박성 표현 금지
+- 실명처럼 보이는 이름이 들어오면 별명으로 바꿔서 쓴다
+
+[출력]
+- 설명 없이 지정된 JSON만 출력한다
+- 3줄 요약은 body에 넣지 말고 summary 배열에만 넣는다
+- 댓글 nick은 "ㅇㅇ", "○○갤러"(○○은 갤러리에 맞게), "글쓴이" 중 하나. 글쓴이 답글만 reply를 true로 하고, 답하는 댓글 바로 뒤에 둔다`;
+
+const SCHEMA = {
+  type: "object",
+  properties: {
+    gallery: { type: "string" },
+    title: { type: "string" },
+    body: { type: "string" },
+    summary: { type: "array", items: { type: "string" } },
+    comments: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { nick: { type: "string" }, text: { type: "string" }, reply: { type: "boolean" } },
+        required: ["nick", "text", "reply"],
+        additionalProperties: false
+      }
+    }
+  },
+  required: ["gallery", "title", "body", "summary", "comments"],
+  additionalProperties: false
+};
+
+/* ---------- 키 없는 생성기 (미리 써둔 문장 조합) ---------- */
+
+// lines: [순한맛, 보통, 매운맛] 각 2개 / cmts: [댓글] 또는 [댓글, 글쓴이 답글]
+const STYLE_BITS = {
+  "칼퇴형": {
+    short: "6시만 되면 증발함",
+    lines: [
+      ["6시 되면 컵 씻고\n\"먼저 들어갈게요~\" 하고 산뜻하게 사라짐", "퇴근 10분 전부터 책상 정리하는데\n그 모습이 꽤 행복해 보임"],
+      ["5시 59분: 자리에 있음\n6시 00분: 의자만 돌고 있음 ㅋㅋ", "모니터 끄는 소리가\n6시 알람보다 정확함"],
+      ["5시 40분에 급한 건 들고 가면\n\"내일 맑은 정신으로 보죠\" 시전\n본인 정신만 맑아짐", "퇴근할 때 속도 보면\n평소에 왜 그 속도로 일 안 하는지 의문임"]
+    ],
+    cmts: [["퇴근 폼 미쳤다 육상부 출신이냐"], ["6시에 사라지는 거 마술협회에서 연락 안 옴?"], ["부럽냐? 너도 해 ㅋㅋ", "했다가 나만 불려감"]],
+    good: "자기 일은 시간 안에 딱 끝내놓고 감"
+  },
+  "야근형": {
+    short: "퇴근을 잊은 몸",
+    lines: [
+      ["늦게까지 남아서 꼼지락거리다가\n남은 사람 간식까지 챙겨줌", "\"이것만 하고 갈게\" 하는 얼굴이\n약간 짠함"],
+      ["\"이것만 하고 갈게\"\n→ 막차\n→ \"이것만\" 무한 반복", "낮에는 커피 마시다가\n6시 되면 눈빛이 살아남 ㅋㅋ"],
+      ["6시에 갑자기 각성해서\n\"어 아직 있었네? 잠깐만\" 함\n그 잠깐이 2시간임", "새벽 1시에 메일 보내놓고\n아침에 \"그거 봤어?\" 물어봄\n자고 있었다고요"]
+    ],
+    cmts: [["회사에 칫솔 있는 사람 특"], ["집에서 안 반겨주나 (아님 미안)"], ["수당 때문 아니냐 ㅋㅋ", "그랬으면 차라리 이해함"]],
+    good: "맡은 건 밤을 새워서라도 책임짐"
+  },
+  "회의중독": {
+    short: "회의를 위해 회의함",
+    lines: [
+      ["\"우리 잠깐 얘기할까?\" 하면서\n과자부터 꺼냄. 회의라기보단 티타임", "혼자 고민하는 사람 보면\n바로 회의실 잡아줌"],
+      ["회의 끝나기도 전에\n\"이건 따로 한번 더 보죠\" 하고\n캘린더에 하나 더 박음", "\"10분이면 돼\"\n(52분 경과)\n\"자 그럼 본론으로\""],
+      ["오전 9:02 \"잠깐만 모여볼까\"\n오전 11:47 아직 안 끝남\n안건: '회의 문화 개선' ㅋㅋㅋㅋ", "메일 한 줄이면 될 걸\n8명 불러다 1시간 태움\n결론은 \"다음에 다시 논의\""]
+    ],
+    cmts: [["회의를 위한 사전회의의 킥오프 미팅 갑니다"], ["그 회의 내용 정리 회의도 해야지?", "이미 금요일에 잡혀있음"], ["회의실 지박령이네"], ["10분이면 돼 <- 인류 최대의 거짓말"]],
+    good: "문제 생기면 혼자 끙끙대게 두진 않음"
+  },
+  "엑셀장인": {
+    short: "엑셀에 영혼을 둠",
+    lines: [
+      ["엑셀 막혀서 한숨 쉬면\n어느새 옆에 와서 3초 만에 해결해줌", "단축키 알려줄 때\n눈이 반짝반짝함"],
+      ["마우스를 만지는 걸 본 적이 없음\n키보드에서 타자기 소리 남", "\"그건 피벗 돌리면 되는데\"\n이 말 하면서 이미 돌리고 있음"],
+      ["남이 만든 시트 열자마자\n\"셀 병합 누가 했어\"\n범인 색출 시작함", "합계 손으로 더한 거 걸리면\n그날 하루 사람 대접 못 받음 ㅋㅋ"]
+    ],
+    cmts: [["VLOOKUP이랑 상견례 마쳤다던데"], ["셀 병합은 맞아야지 이건 쉴드 못 침"], ["XLOOKUP 알려주면 울 듯", "이미 울었음"]],
+    good: "숫자 하나는 믿고 맡길 수 있음"
+  },
+  "보고서 수정 무한루프": {
+    short: "v12 갔다가 v2로 회귀",
+    lines: [
+      ["보고서 줄 간격까지\n정성껏 만져주는 장인임", "\"여기만 살짝 바꾸면 더 좋겠다\"를\n아주 다정하게 여러 번 말함"],
+      ["v7까지 고쳤는데\n\"음.. 처음 게 낫네\" 시전 ㅋㅋ", "\"크게 손댈 건 없고\"\n라더니 빨간펜으로 전쟁화 그려옴"],
+      ["파일명 현황\n보고_최종.pptx\n보고_진짜최종.pptx\n보고_최종_v23_이게끝.pptx\n채택: v1 ㅋㅋㅋㅋㅋ", "글꼴 바꾸라 해서 바꿨더니\n\"누가 이 글꼴 쓰래?\"\n님이요"]
+    ],
+    cmts: [["최종_진짜_마지막_레알 <- 이거 국룰임"], ["v1 채택될 때 모니터 안 부순 게 용하다", "속으로 세 대 부숨"], ["타임머신 만드는 중인 듯 자꾸 과거로 감"]],
+    good: "그 사람 손 거친 보고서는 어디 가서 안 털림"
+  },
+  "말로만 해": {
+    short: "지시는 구두, 기억은 삭제",
+    lines: [
+      ["아이디어를 말로 술술 풀어주는데\n듣다 보면 꽤 재밌음", "문서보다 직접 설명해주는 걸 좋아함\n손짓이 풍부함"],
+      ["\"그거 있잖아 그거\n저번에 그 느낌으로\"\n그게 뭔데요..", "말로 5분 설명하고\n\"이해했지?\" 하고 사라짐"],
+      ["시킨 대로 해갔더니\n\"내가 언제 그랬어?\"\n녹음기 살 뻔함", "\"알아서 잘 센스있게\"\n이게 업무 지시 전문임 ㅋㅋ"]
+    ],
+    cmts: [["알잘딱깔센 창시자냐"], ["메신저로 \"방금 말씀하신 거 정리하면\" 박아라 그게 생존법임", "그랬더니 전화옴"], ["그거 그거 그거 <- 사내 3대 암호"]],
+    good: "막힐 때 가서 물으면 바로 설명해줌"
+  },
+  "일단 해봐": {
+    short: "일단 시키고 보자",
+    lines: [
+      ["\"틀려도 되니까 일단 해봐\"\n하고 진짜 안 혼냄", "새로운 거 해본다 하면\n눈 반짝이면서 밀어줌"],
+      ["\"일단 해봐\"\n(3일 후)\n\"아 이 방향이 아닌데\"", "방향 물어보면\n\"해보면 알아\" 하는데\n해봐도 모름"],
+      ["본인도 뭘 원하는지 모르면서 시킴\n결과물 보고 나서야\n원하는 게 아니었다는 걸 깨달음 ㅋㅋ", "\"일단\" 두 글자로\n남의 주말을 가져가는 능력자"]
+    ],
+    cmts: [["일단 <- 이 단어 뒤엔 무조건 재작업"], ["내비게이션 없이 출발하는 택시네"], ["그래서 니가 해봤냐?", "해봤으니까 이 글 쓰지"]],
+    good: "실패해도 해볼 기회는 확실히 줌"
+  },
+  "꼼꼼함": {
+    short: "띄어쓰기 저격수",
+    lines: [
+      ["작은 것도 놓치지 않고\n조용히 체크해줌", "남들 까먹은 일정까지\n다 챙기고 있음"],
+      ["띄어쓰기 두 칸 들어간 걸\n3미터 밖에서 발견함", "\"여기 점 빠졌어요 ^^\"\n저 웃음표가 제일 무서움"],
+      ["점 하나 틀렸다고\n\"다른 데도 이럴 수 있으니 전부 다시\"\n47페이지를요?", "날짜 요일 안 맞으면\n그 자리에서 청문회 열림 ㅋㅋ"]
+    ],
+    cmts: [["인간 맞춤법 검사기 유료버전"], ["^^ 붙으면 도망쳐라", "도망칠 곳이 사내임"], ["이런 사람 하나 없으면 회사 망함 ㄹㅇ"]],
+    good: "덕분에 대형사고 여러 번 막음"
+  },
+  "즉흥형": {
+    short: "계획은 점심까지만",
+    lines: [
+      ["갑자기 \"좋은 생각 났어!\" 하는데\n가끔 진짜 좋음", "점심 메뉴를 그 자리에서 정하는데\n실패가 별로 없음"],
+      ["아침 회의 결론이\n점심 먹고 오면 바뀌어 있음", "\"갑자기 생각났는데\"\n이 말 나오면 다들 눈 감음"],
+      ["3주 준비한 계획을\n유튜브 하나 보고 와서 뒤집음 ㅋㅋ", "계획표는 인테리어 소품이고\n기분이 곧 로드맵임"]
+    ],
+    cmts: [["MBTI P 중에서도 대문자 P"], ["갑자기 생각났는데 <- 공포영화 도입부"], ["그 유튜브 채널 신고하자", "알고리즘이 상사임"]],
+    good: "일 터졌을 때 대처는 누구보다 빠름"
+  },
+  "메신저 답장 1초": {
+    short: "답장이 빛보다 빠름",
+    lines: [
+      ["뭐 물어보면 바로 답 와서\n마음이 편해짐", "답장에 이모티콘까지 챙겨 보냄\n속도도 빠름"],
+      ["보내고 엔터에서 손 떼기도 전에\n\"넵\" 도착 ㄷㄷ", "1초 만에 답 와서\n혹시 보고 있었나 소름 돋음"],
+      ["본인은 1초 컷 해놓고\n남이 3분 늦으면\n\"?\"\n그 물음표 하나에 심장 내려앉음", "화장실 다녀오니\n\"바빠?\" \"자리에 없나\" \"?\"\n3연타 와있음"]
+    ],
+    cmts: [["손가락에 5G 달았냐"], ["? 하나만 보내는 건 법으로 막아야 함", "?"], ["메신저 요정설 vs 업무 안 함설"]],
+    good: "급할 때 연락 안 되는 일은 절대 없음"
+  },
+  "읽씹형": {
+    short: "1은 사라지고 답은 없음",
+    lines: [
+      ["답은 느긋해도\n나중에 꼭 챙겨서 말해줌", "읽고 한참 고민하다가\n아주 신중한 답을 보냄"],
+      ["1 바로 사라짐\n답장: 퇴근할 때 \"ㅇㅋ\"", "질문 3개 보내면\n마지막 것만 답하는 선택적 청력"],
+      ["읽씹해놓고 회의에서\n\"그거 처음 듣는데?\"\n읽음 표시가 증인인데요", "3일 묵힌 답이 \"👍\"\n뭐가 좋다는 건지 아무도 모름"]
+    ],
+    cmts: [["읽씹계의 거장 선생님"], ["👍 <- 승인인지 읽었다는 건지 평생 모름", "나도 아직 모름"], ["캡처해놔라 법정 가자 ㅋㅋ"]],
+    good: "쓸데없는 연락으로 남 괴롭히진 않음"
+  }
+};
+
+const FLAVOR = {
+  1: {
+    titles: ["{n} 은근 귀여운 구석 있음", "{n} 얘기 좀 함 (훈훈주의)", "솔직히 {n} 없으면 심심할 듯"],
+    open: ["별건 아니고\n볼수록 웃겨서 적어봄", "흉보려는 거 아님\n진짜임 (아마도)"],
+    end: "알고 보면 꽤 괜찮은 사람임",
+    cmts: [["뭐야 흉보는 척 자랑글이네"], ["훈훈해서 비추 누를 뻔"], ["츤데레 갤러 검거"], ["이 정도면 사귀는 거 아니냐", "선 넘지 마라"], ["우리 회사엔 왜 이런 사람 없냐"]]
+  },
+  2: {
+    titles: ["{n} 이거 나만 느낌? ㅋㅋ", "[관찰일지] {n} 오늘도 평화로움", "{n} 특징 정리해왔다"],
+    open: ["오늘 또 있었던 일이라\n손이 안 멈춤", "나만 당할 수 없어서\n공유함"],
+    end: "밉다가도 또 안 미움",
+    cmts: [["ㄹㅇ 음성지원 됨"], ["우리 회사에도 같은 모델 있음 단종 안 됐나"], ["팩폭인데 애정이 흘러넘치네", "애정 아니고 미운정임"], ["너 {n} 본인이지? 말투가 수상함", "그런 끔찍한 소리 하지마"], ["념글 가면 본인이 보는 거 아니냐 ㅋㅋ", "펑 예정"]]
+  },
+  3: {
+    titles: ["[속보] {n}, 오늘도 해냄", "{n} 더는 못 참고 글 쓴다", "{n} 이거 실화냐 진짜"],
+    open: ["손 떨려서 오타 있을 수 있음", "참을 인 세 번 썼는데\n네 번째에 키보드 잡음"],
+    end: "근데 본인만 모름 ㅋㅋ",
+    cmts: [["이걸 참음? 사리 나오겠다"], ["듣기만 해도 기 빨려서 퇴근함"], ["너도 만만치 않을 듯 ㅋㅋ", "반박하고 싶은데 시간이 없음 일 때문에"], ["이직 사이트 링크 두고 간다", "이미 즐겨찾기임"], ["비추 1개 누구냐 {n} 왔다 갔냐", "소름 돋게 하지마"], ["글만 읽었는데 연차 쓰고 싶어짐"]]
+  }
+};
+
+const FILLERS = [["점심 뭐 먹냐", "지금 밥이 넘어가냐"], ["3줄 요약 없었으면 안 읽었다"], ["개추 박고 감 ㅋㅋ"], ["주작이라기엔 너무 디테일함"], ["선생님 이건 문학입니다"], ["다음 편 언제 나옴?", "내일 출근하면 자동 생성됨"], ["ㅋㅋㅋㅋㅋ 아 배아파"], ["이 갤 맨날 이런 글만 올라와서 좋음"]];
+
+const choose = (list) => list[Math.floor(Math.random() * list.length)];
+const shuffle = (list) => list.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((p) => p[1]);
+
+// 받침에 따라 조사를 고른다
+function josa(word, withBatchim, without) {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  return word + (code >= 0 && code <= 11171 && code % 28 ? withBatchim : without);
+}
+
+function localThread(input) {
+  const { nickname: n, spice, pov } = input;
+  const flavor = FLAVOR[spice];
+  const self = pov === "본인이 직접 글 올림";
+  const styles = shuffle(input.styles === "(없음)" ? [] : input.styles.split(", ")).slice(0, 3);
+  const bits = styles.map((s) => STYLE_BITS[s] || {
+    short: s,
+    lines: [["'" + s + "' 기질이 살짝 있음\n그게 또 매력임"], ["'" + s + "' 모먼트 나올 때마다\n다들 눈 마주치고 웃음 참음 ㅋㅋ"], ["'" + s + "' 이거 한번 발동하면\n반경 5미터 초토화됨"]],
+    cmts: [[s + " ㅋㅋㅋ 단어만 봐도 피곤"]],
+    good: "자기 색깔 하나는 확실함"
+  });
+  const lines = bits.map((b) => choose(b.lines[spice - 1]));
+  if (!lines.length) lines.push("딱 꼬집긴 어려운데\n존재감이 어마어마함", "그 사람 휴가 간 날\n사무실 공기가 다름");
+  const good = bits.length ? choose(bits).good : "없으면 은근 허전함";
+
+  const who = input.relation === "기타" ? "아는 사람" : input.relation;
+  const intro = self
+    ? "나 " + n + "인데\n주변에서 나보고 이렇다더라\n해명하러 왔다가 읽어보니 다 맞음"
+    : (pov === "내가 그 사람 썰 풂" ? "우리 " + who + " " + n + " 썰 푼다\n" : "갤에 " + n + " 얘기 자꾸 나오길래\n나도 하나 얹음\n") + choose(flavor.open);
+
+  const body = [intro, ...lines];
+  if (input.catchphrase !== "(없음)") body.push("그리고 입버릇\n\"" + input.catchphrase + "\"\n" + ["듣다 보면 은근 중독됨", "하루에 열 번은 들음 ㅋㅋ", "어제 꿈에서도 들었다 살려줘"][spice - 1]);
+  if (input.mbti !== "모름") body.push((self ? "참고로 나 " : "참고로 ") + input.mbti + "임\n" + choose(["어쩐지", "더 설명이 필요함?", "검사 다시 해봐야 함"]));
+  body.push("근데 " + good + "\n" + (self ? "이 정도면 나 괜찮지 않냐" : spice === 3 ? "이거 하나 때문에 미워할 수가 없어서 더 열받음" : "그건 진짜 인정"));
+
+  const galler = input.gallery.replace(/\s*갤러리$/, "") + "갤러";
+  const fill = (t) => t.split("{n}").join(n);
+  const pool = [...shuffle(bits.flatMap((b) => b.cmts)).slice(0, 4), ...shuffle(flavor.cmts).slice(0, 4), ...shuffle(FILLERS)];
+  const shield = ["근데 " + josa(n, "은", "는") + " 그럴 만한 사정이 있겠지", "ㅇㅈ하긴 싫은데.. " + good];
+  const replies = [shield, ...shuffle(pool.filter((p) => p[1])).slice(0, rand(1, 2))];
+  const plain = pool.filter((p) => !p[1]).slice(0, rand(5, 6));
+  const comments = shuffle([...replies, ...plain]).flatMap(([text, answer]) => {
+    const first = { nick: choose(["ㅇㅇ", "ㅇㅇ", "ㅇㅇ", galler]), text: fill(text), reply: false };
+    return answer ? [first, { nick: "글쓴이", text: fill(answer), reply: true }] : [first];
+  });
+
+  return {
+    gallery: input.gallery,
+    title: fill(choose(flavor.titles).replace("{n}", self ? "나 " + n : "{n}")),
+    body: body.join("\n\n"),
+    summary: [bits[0] ? bits[0].short : "존재감 갑", bits[1] ? bits[1].short : flavor.end, "근데 " + good],
+    comments
+  };
+}
+
+/* ---------- 챗봇 복붙 / 내 컴퓨터 AI ---------- */
+
+const TONE_GUIDE = `
+[웃기게 쓰는 법]
+- 설명하지 말고 장면으로 보여준다. 시각, 대사, 파일명 같은 구체적인 디테일을 넣는다
+- 댓글은 짧고 치고 빠지게. 서로 받아치고, 같은 말을 반복하지 않는다. 존댓말 금지
+[말투 예시 - 그대로 베끼지 말 것]
+본문: "10분이면 돼\n(52분 경과)\n자 그럼 본론으로"
+댓글: "음성지원 됨" / "회의실 지박령이네" / "비추 1개 누구냐 본인 왔다 갔냐"`;
+
+function userMessage(input) {
+  return [
+    "시점: " + input.pov,
+    "갤러리: " + input.gallery,
+    "별명: " + input.nickname + " / 관계: " + input.relation + " / MBTI: " + input.mbti,
+    "업무 스타일: " + input.styles,
+    "말버릇: " + input.catchphrase,
+    "내 생각: " + input.thoughts
+  ].join("\n");
+}
+
+const systemPrompt = (spice) => SYSTEM_PROMPT.replace("{spice}", spice) + "\n" + TONE_GUIDE;
+
+function chatbotPrompt(input) {
+  return systemPrompt(input.spice) +
+    '\n\nJSON 형식:\n{"gallery":"","title":"","body":"","summary":["","",""],"comments":[{"nick":"ㅇㅇ","text":"","reply":false}]}' +
+    "\n\n[인물 정보]\n" + userMessage(input);
+}
+
+async function requestOllama(input, model, signal) {
+  let res;
+  try {
+    res = await fetch("http://127.0.0.1:11434/api/chat", {
+      method: "POST",
+      signal,
+      body: JSON.stringify({
+        model, stream: false, format: SCHEMA,
+        options: { temperature: 0.9, repeat_penalty: 1.15, num_ctx: 8192, num_predict: 2500 },
+        messages: [{ role: "system", content: systemPrompt(input.spice) }, { role: "user", content: userMessage(input) }]
+      })
+    });
+  } catch (e) {
+    if (e.name === "AbortError") throw e;
+    throw new UserError("내 컴퓨터 AI에 연결하지 못했습니다. Ollama가 켜져 있는지 확인해 주세요.");
+  }
+  if (res.status === 404) throw new UserError("Ollama에 '" + model + "' 모델이 없습니다.");
+  if (!res.ok) throw new UserError("내 컴퓨터 AI 오류 (" + res.status + ")");
+  return parseThread((await res.json()).message.content);
+}
+
+const $ = (id) => document.getElementById(id);
+
+let selectedMbti = "모름";
+const selectedStyles = new Set();
+let lastInput = null;     // 마지막으로 생성에 쓴 입력값 (메모리에만)
+let lastMode = "quick";
+let controller = null;    // 진행 중인 요청
+let loadingTimer = null;
+let votes = { up: 0, down: 0 };
+
+/* ---------- 입력 폼 ---------- */
+
+function chip(text, onClick) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = text;
+  b.setAttribute("aria-pressed", "false");
+  b.addEventListener("click", () => onClick(b));
+  return b;
+}
+
+function setPressed(button, on) {
+  button.classList.toggle("on", on);
+  button.setAttribute("aria-pressed", String(on));
+}
+
+function selectMbti(value) {
+  selectedMbti = value;
+  for (const b of $("mbti").children) setPressed(b, b.textContent === value);
+}
+
+function toggleStyle(value, on) {
+  on ? selectedStyles.add(value) : selectedStyles.delete(value);
+  for (const b of $("styles").children) {
+    if (b.textContent === value) setPressed(b, on);
+  }
+}
+
+function addStyleChip(value) {
+  const exists = [...$("styles").children].some((b) => b.textContent === value);
+  if (!exists) $("styles").appendChild(chip(value, () => toggleStyle(value, !selectedStyles.has(value))));
+}
+
+function addCustomStyle() {
+  const value = $("customStyle").value.trim();
+  if (!value) return;
+  addStyleChip(value);
+  toggleStyle(value, true);
+  $("customStyle").value = "";
+}
+
+function updateFormLabels() {
+  $("spiceName").textContent = SPICE_NAMES[$("spice").value];
+  $("count").textContent = $("thoughts").value.length;
+  $("customGallery").classList.toggle("hidden", $("gallery").value !== "custom");
+}
+
+function fillExample() {
+  $("nickname").value = "회의중독 박과장";
+  $("relation").value = "상사";
+  selectMbti("ENTJ");
+  for (const s of [...selectedStyles]) toggleStyle(s, false);
+  for (const s of ["회의중독", "보고서 수정 무한루프", "메신저 답장 1초"]) toggleStyle(s, true);
+  $("catchphrase").value = "그건 좀 아닌 것 같고~";
+  $("thoughts").value = "회의를 위한 회의를 잡음. 보고서는 v12까지 갔다가 결국 v2로 돌아감. 근데 윗선에서 팀이 까일 때는 혼자 다 막아줌.";
+  $("gallery").value = "직장인 갤러리";
+  updateFormLabels();
+}
+
+function readInput() {
+  const gallery = $("gallery").value === "custom" ? $("customGallery").value.trim() : $("gallery").value;
+  return {
+    pov: document.querySelector("input[name=pov]:checked").value,
+    gallery: gallery || "자유 갤러리",
+    nickname: $("nickname").value.trim(),
+    relation: $("relation").value,
+    mbti: selectedMbti,
+    styles: [...selectedStyles].join(", ") || "(없음)",
+    catchphrase: $("catchphrase").value.trim() || "(없음)",
+    thoughts: $("thoughts").value.trim() || "(없음)",
+    spice: Number($("spice").value)
+  };
+}
+
+/* ---------- API ---------- */
+
+class UserError extends Error {}
+
+function errorMessage(status, detail) {
+  if (status === 401) return "API 키가 올바르지 않습니다.";
+  if (status === 403) return "이 API 키에는 권한이 없습니다.";
+  if (status === 404) return "모델명을 확인해 주세요.";
+  if (status === 429) return "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.";
+  if (status >= 500) return "Anthropic 서버가 혼잡합니다. 잠시 후 다시 시도해 주세요.";
+  return `요청 실패 (${status})${detail ? ": " + detail : ""}`;
+}
+
+async function requestThread(input, apiKey, model, signal) {
+  const headers = {
+    "x-api-key": apiKey,
+    "anthropic-version": "2023-06-01",
+    "content-type": "application/json",
+    "anthropic-dangerous-direct-browser-access": "true"
+  };
+  const body = {
+    model,
+    max_tokens: 16000,
+    system: systemPrompt(input.spice),
+    messages: [{
+      role: "user",
+      content: userMessage(input)
+    }],
+    output_config: { format: { type: "json_schema", schema: SCHEMA } }
+  };
+  // 아래 두 옵션은 모델마다 지원 여부가 달라 기본 모델에만 넣는다
+  if (model === "claude-sonnet-5-5") {
+    body.output_config.effort = "low";
+    body.fallbacks = "default";
+    headers["anthropic-beta"] = "server-side-fallback-2026-07-01";
+  }
+
+  let res;
+  try {
+    res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST", headers, body: JSON.stringify(body), signal
+    });
+  } catch (e) {
+    if (e.name === "AbortError") throw e;
+    throw new UserError("연결에 실패했습니다. 인터넷 연결과 API 키를 확인해 주세요.");
+  }
+
+  if (!res.ok) {
+    let detail = "";
+    try { detail = (await res.json()).error.message; } catch (_) { /* 본문 없음 */ }
+    throw new UserError(errorMessage(res.status, detail));
+  }
+
+  const data = await res.json();
+  if (data.stop_reason === "refusal") {
+    throw new UserError("이 내용으로는 글을 만들 수 없습니다. 입력을 바꿔서 다시 시도해 주세요.");
+  }
+  const text = (data.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
+  return parseThread(text);
+}
+
+// 형식이 어긋나면 SyntaxError를 던진다 (한 번 재시도하는 신호)
+function parseThread(text) {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  const t = JSON.parse(text.slice(start, end + 1));
+  if (typeof t.title !== "string" || typeof t.body !== "string" ||
+      !Array.isArray(t.summary) || !Array.isArray(t.comments) ||
+      !t.comments.every((c) => c && typeof c.text === "string")) {
+    throw new SyntaxError("bad shape");
+  }
+  return t;
+}
+
+const engine = () => document.querySelector("input[name=engine]:checked").value;
+
+function updateEngine() {
+  const mode = engine();
+  for (const node of document.querySelectorAll("[data-for]")) {
+    node.classList.toggle("hidden", !node.dataset.for.split(" ").includes(mode));
+  }
+  $("generate").textContent = mode === "paste" ? "📋 프롬프트 복사" : "🐾 썰 생성";
+  hideErrors();
+}
+
+async function copyPrompt(input) {
+  if (!input.nickname) return showError("별명을 입력해 주세요.", "nickname");
+  hideErrors();
+  const prompt = chatbotPrompt(input);
+  try {
+    await navigator.clipboard.writeText(prompt);
+    $("generate").textContent = "✅ 복사 완료! 챗봇에 붙여넣으세요";
+  } catch (_) {
+    $("pasted").value = prompt;
+    $("pasted").select();
+    showError("자동 복사가 안 돼요. 칸에 넣어둔 글을 Ctrl+C로 복사한 뒤 지우고 답변을 붙여넣어 주세요.");
+  }
+}
+
+function showPasted() {
+  hideErrors();
+  let thread;
+  try {
+    thread = parseThread($("pasted").value);
+  } catch (_) {
+    return showError("답변을 읽지 못했어요. 챗봇이 준 { 부터 } 까지 전부 붙여넣어 주세요.", "pasted");
+  }
+  lastInput = readInput();
+  renderThread(thread, "paste");
+  show("result");
+}
+
+async function generate(input, mode) {
+  const apiKey = $("apiKey").value.trim();
+  const model = (mode === "ollama" ? $("localModel") : $("model")).value.trim();
+  if (!input.nickname) return showError("별명을 입력해 주세요.", "nickname");
+  if (mode === "claude" && !apiKey) return showError("API 키를 입력해 주세요.", "apiKey");
+  if (mode !== "quick" && !model) return showError("모델명을 입력해 주세요.", mode === "ollama" ? "localModel" : "model");
+  if (mode === "ollama" && location.protocol === "file:") return showError("내 컴퓨터 AI는 dc 폴더의 start-gallery.bat을 더블클릭해서 열어야 써요.");
+
+  hideErrors();
+  if (mode === "quick") {
+    lastInput = input;
+    renderThread(localThread(input), mode);
+    return show("result");
+  }
+  const request = () => mode === "ollama"
+    ? requestOllama(input, model, controller.signal)
+    : requestThread(input, apiKey, model, controller.signal);
+  const from = $("result").classList.contains("hidden") ? "form" : "result";
+  controller = new AbortController();
+  startLoading();
+  if (mode === "ollama") $("loadingText").textContent += " (1~2분 걸려요)";
+
+  try {
+    let thread;
+    try {
+      thread = await request();
+    } catch (e) {
+      if (!(e instanceof SyntaxError)) throw e;
+      try {
+        thread = await request();
+      } catch (e2) {
+        if (e2 instanceof SyntaxError) throw new UserError("다시 생성해 주세요.");
+        throw e2;
+      }
+    }
+    lastInput = input;
+    renderThread(thread, mode);
+    show("result");
+  } catch (e) {
+    show(from);
+    if (e.name !== "AbortError") {
+      showError(e instanceof UserError ? e.message : "알 수 없는 오류가 났습니다. 다시 생성해 주세요.");
+    }
+  } finally {
+    stopLoading();
+    controller = null;
+  }
+}
+
+/* ---------- 화면 ---------- */
+
+function show(id) {
+  for (const s of ["form", "loading", "result"]) $(s).classList.toggle("hidden", s !== id);
+}
+
+function showError(message, focusId) {
+  const box = $("result").classList.contains("hidden") ? $("error") : $("rError");
+  box.textContent = message;
+  box.classList.remove("hidden");
+  if (focusId) {
+    const folded = $(focusId).closest("details");
+    if (folded) folded.open = true;
+    $(focusId).focus();
+  }
+  box.scrollIntoView({ block: "center" });
+}
+
+function hideErrors() {
+  $("error").classList.add("hidden");
+  $("rError").classList.add("hidden");
+}
+
+function startLoading() {
+  let i = Math.floor(Math.random() * LOADING_LINES.length);
+  $("loadingText").textContent = LOADING_LINES[i];
+  loadingTimer = setInterval(() => {
+    i = (i + 1) % LOADING_LINES.length;
+    $("loadingText").textContent = LOADING_LINES[i];
+  }, 2000);
+  show("loading");
+  window.scrollTo(0, 0);
+}
+
+function stopLoading() {
+  clearInterval(loadingTimer);
+}
+
+const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+const randomIp = () => `${[118, 211, 175, 223, 121, 58, 110][rand(0, 6)]}.${rand(1, 254)}`;
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function renderVotes() {
+  $("up").textContent = `👍 추천 ${votes.up}`;
+  $("down").textContent = `👎 비추 ${votes.down}`;
+}
+
+// 모델이 준 문자열은 textContent로만 넣는다
+function renderThread(thread, mode) {
+  const authorIp = randomIp();
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const stamp = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+
+  votes = { up: rand(12, 240), down: rand(0, 30) };
+  $("rGallery").textContent = thread.gallery || lastInput.gallery;
+  $("rTitle").textContent = thread.title;
+  $("rAuthor").textContent = `ㅇㅇ(${authorIp}) | ${stamp}`;
+  $("rStats").textContent = `조회 ${rand(300, 9000).toLocaleString()} | 추천 ${votes.up} | 댓글 ${thread.comments.length}`;
+  $("rBody").textContent = thread.body;
+  $("rSummary").replaceChildren(...thread.summary.map((s, i) => el("div", "", `${i + 1}. ${s}`)));
+  renderVotes();
+
+  $("rCmtHead").textContent = `전체 댓글 ${thread.comments.length}개`;
+  $("rComments").replaceChildren(...thread.comments.map((c) => {
+    const isAuthor = c.nick === "글쓴이";
+    const row = el("div", c.reply ? "cmt reply" : "cmt");
+    const name = String(c.nick || "ㅇㅇ").replace("○○", lastInput.gallery.replace(/\s*갤러리$/, ""));
+    const nick = el("div", "nick", (c.reply ? "ㄴ" : "") + name + " ");
+    nick.appendChild(el("small", "", `(${isAuthor ? authorIp : randomIp()})`));
+    row.append(nick, el("div", "text", c.text));
+    return row;
+  }));
+
+  const spice = lastInput.spice;
+  const names = { quick: "바로 생성", paste: "챗봇 복붙", ollama: "내 컴퓨터 AI", claude: "Claude API" };
+  lastMode = mode;
+  $("rSpice").textContent = `현재 맵기: ${SPICE_NAMES[spice]} · ${names[mode]}`;
+  $("regen").disabled = mode === "paste";
+  $("milder").disabled = mode === "paste" || spice <= 1;
+  $("hotter").disabled = mode === "paste" || spice >= 3;
+  window.scrollTo(0, 0);
+}
+
+function changeSpice(delta) {
+  const spice = Math.min(3, Math.max(1, lastInput.spice + delta));
+  $("spice").value = spice;
+  updateFormLabels();
+  generate({ ...lastInput, spice }, lastMode);
+}
+
+async function saveImage() {
+  hideErrors();
+  if (typeof html2canvas !== "function") {
+    return showError("이미지 저장 도구를 불러오지 못했습니다. 인터넷 연결을 확인하고 화면을 캡처해 주세요.");
+  }
+  $("save").disabled = true;
+  try {
+    const canvas = await html2canvas($("capture"), { backgroundColor: "#ffffff", scale: 2 });
+    const link = document.createElement("a");
+    link.href = canvas.toDataURL("image/png");
+    link.download = `gallery-${Date.now()}.png`;
+    link.click();
+  } catch (_) {
+    showError("이미지 저장에 실패했습니다.");
+  } finally {
+    $("save").disabled = false;
+  }
+}
+
+/* ---------- 초기화 ---------- */
+
+for (const m of MBTI_LIST) {
+  const b = chip(m, () => selectMbti(m));
+  if (m === "모름") b.className = "wide";
+  $("mbti").appendChild(b);
+}
+selectMbti("모름");
+STYLE_LIST.forEach(addStyleChip);
+updateFormLabels();
+
+$("addStyle").addEventListener("click", addCustomStyle);
+$("customStyle").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); addCustomStyle(); }
+});
+for (const id of ["spice", "thoughts", "gallery"]) $(id).addEventListener("input", updateFormLabels);
+$("fillExample").addEventListener("click", fillExample);
+$("generate").addEventListener("click", () => engine() === "paste" ? copyPrompt(readInput()) : generate(readInput(), engine()));
+$("showPasted").addEventListener("click", showPasted);
+for (const radio of document.querySelectorAll("input[name=engine]")) radio.addEventListener("change", updateEngine);
+updateEngine();
+// 내 컴퓨터 AI는 이 컴퓨터에서 연 경우에만 연결되므로 공유 주소에서는 숨긴다
+if (!["", "127.0.0.1", "localhost"].includes(location.hostname)) {
+  document.querySelector("input[value=ollama]").closest("label").classList.add("hidden");
+}
+$("cancel").addEventListener("click", () => controller?.abort());
+$("regen").addEventListener("click", () => generate(lastInput, lastMode));
+$("milder").addEventListener("click", () => changeSpice(-1));
+$("hotter").addEventListener("click", () => changeSpice(1));
+$("save").addEventListener("click", saveImage);
+$("home").addEventListener("click", () => { hideErrors(); show("form"); window.scrollTo(0, 0); });
+$("up").addEventListener("click", () => { votes.up++; renderVotes(); });
+$("down").addEventListener("click", () => { votes.down++; renderVotes(); });
+</script>
+</body>
+</html>
